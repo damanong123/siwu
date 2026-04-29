@@ -1,0 +1,18 @@
+[
+  {
+    "id": 1,
+    "name": "精美笔记本",
+    "description": "A5大小，彩色封面，100页",
+    "points": 10,
+    "stock": 10,
+    "image": "https://trae-api-cn.mchost.guru/api/ide/v1/text_to_image?prompt=notebook&image_size=square"
+  },
+  {
+    "id": 2,
+    "name": "卡通钥匙扣",
+    "description": "可爱卡通造型，多种款式随机",
+    "points": 10,
+    "stock": 15,
+    "image": "https://trae-api-cn.mchost.guru/api/ide/v1/text_to_image?prompt=keychain&image_size=square"
+  }
+]
