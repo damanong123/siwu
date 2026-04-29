@@ -1,1 +1,12 @@
-[]
+[
+  {
+    "id": 1,
+    "fromUserId": 4,
+    "fromUserName": "a",
+    "toUserId": 3,
+    "toUserName": "王五",
+    "itemId": 2,
+    "amount": 10,
+    "createdAt": "2026-04-29"
+  }
+]

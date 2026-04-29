@@ -24,14 +24,14 @@
     "finderId": 3,
     "finderName": "王五",
     "finderStudentId": "2021003",
-    "status": "available",
+    "status": "claimed",
     "createdAt": "2026-04-25",
     "location": "食堂三楼",
-    "ownerId": null,
-    "ownerName": null,
-    "ownerStudentId": null,
-    "claimProof": null,
-    "claimedAt": null
+    "ownerId": 4,
+    "ownerName": "a",
+    "ownerStudentId": "a",
+    "claimProof": "a",
+    "claimedAt": "2026-04-29"
   },
   {
     "id": 3,

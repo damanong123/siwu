@@ -22,6 +22,7 @@ const ITEMS_FILE = path.join(DATA_DIR, 'items.json');
 const REWARDS_FILE = path.join(DATA_DIR, 'rewards.json');
 const POINTS_SHOP_FILE = path.join(DATA_DIR, 'points_shop.json');
 const REWARD_HISTORY_FILE = path.join(DATA_DIR, 'reward_history.json');
+const RECHARGE_HISTORY_FILE = path.join(DATA_DIR, 'recharge_history.json');
 
 function initializeDataFiles() {
   if (!fs.existsSync(USERS_FILE)) {
@@ -109,6 +110,10 @@ function initializeDataFiles() {
 
   if (!fs.existsSync(REWARD_HISTORY_FILE)) {
     fs.writeFileSync(REWARD_HISTORY_FILE, JSON.stringify([], null, 2));
+  }
+
+  if (!fs.existsSync(RECHARGE_HISTORY_FILE)) {
+    fs.writeFileSync(RECHARGE_HISTORY_FILE, JSON.stringify([], null, 2));
   }
 }
 
@@ -329,6 +334,10 @@ app.post('/api/rewards', (req, res) => {
     return res.status(404).json({ message: '用户不存在' });
   }
 
+  if (users[fromUserIndex].wallet < amount) {
+    return res.status(400).json({ message: '余额不足，请先充值' });
+  }
+
   const newReward = {
     id: getNextId(history),
     fromUserId,
@@ -343,14 +352,59 @@ app.post('/api/rewards', (req, res) => {
   history.push(newReward);
   writeData(REWARD_HISTORY_FILE, history);
 
+  users[fromUserIndex].wallet -= amount;
   users[toUserIndex].wallet += amount;
   writeData(USERS_FILE, users);
 
   res.json({
     message: '打赏成功',
     reward: newReward,
+    senderWallet: users[fromUserIndex].wallet,
     receiverWallet: users[toUserIndex].wallet
   });
+});
+
+app.post('/api/recharge', (req, res) => {
+  const { userId, amount } = req.body;
+  const users = readData(USERS_FILE);
+  const history = readData(RECHARGE_HISTORY_FILE);
+
+  const userIndex = users.findIndex(u => u.id === userId);
+
+  if (userIndex === -1) {
+    return res.status(404).json({ message: '用户不存在' });
+  }
+
+  if (amount <= 0) {
+    return res.status(400).json({ message: '充值金额必须大于0' });
+  }
+
+  const newRecharge = {
+    id: getNextId(history),
+    userId,
+    amount,
+    createdAt: new Date().toISOString().split('T')[0]
+  };
+
+  history.push(newRecharge);
+  writeData(RECHARGE_HISTORY_FILE, history);
+
+  users[userIndex].wallet += amount;
+  writeData(USERS_FILE, users);
+
+  res.json({
+    message: '充值成功',
+    recharge: newRecharge,
+    newWallet: users[userIndex].wallet
+  });
+});
+
+app.get('/api/users/:id/recharge-history', (req, res) => {
+  const userId = parseInt(req.params.id);
+  const history = readData(RECHARGE_HISTORY_FILE);
+
+  const userHistory = history.filter(r => r.userId === userId);
+  res.json(userHistory);
 });
 
 app.get('/api/points-shop', (req, res) => {

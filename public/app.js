@@ -20,6 +20,7 @@ function initEventListeners() {
     document.getElementById('registerForm').addEventListener('submit', handleRegister);
 
     document.getElementById('logout-btn').addEventListener('click', handleLogout);
+    document.getElementById('recharge-btn').addEventListener('click', showRechargeModal);
 
     document.getElementById('btn-found-items').addEventListener('click', showFoundItems);
     document.getElementById('btn-lost-items').addEventListener('click', showLostItemsForm);
@@ -472,62 +473,123 @@ function attachItemEventListeners() {
 function showClaimModal(itemId) {
     const modal = document.createElement('div');
     modal.className = 'modal';
-    modal.innerHTML = `
-        <div class="modal-content" style="position: relative;">
-            <button class="close-btn">&times;</button>
-            <h2>认领物品</h2>
-            <form id="claimForm">
-                <div class="form-group">
-                    <label for="claim-proof">请提供物品证明（描述物品特征）</label>
-                    <textarea id="claim-proof" required placeholder="例如：钱包内有身份证，名字是张三..."></textarea>
+    
+    let currentStep = 'claim';
+    let currentItem = null;
+
+    async function renderClaimForm() {
+        modal.innerHTML = `
+            <div class="modal-content" style="position: relative;">
+                <button class="close-btn">&times;</button>
+                <h2>认领物品</h2>
+                <form id="claimForm">
+                    <div class="form-group">
+                        <label for="claim-proof">请提供物品证明（描述物品特征）</label>
+                        <textarea id="claim-proof" required placeholder="例如：钱包内有身份证，名字是张三..."></textarea>
+                    </div>
+                    <button type="submit" class="btn btn-primary">确认认领</button>
+                </form>
+            </div>
+        `;
+
+        attachModalEvents();
+
+        modal.querySelector('#claimForm').addEventListener('submit', async (e) => {
+            e.preventDefault();
+
+            const claimProof = document.getElementById('claim-proof').value;
+
+            try {
+                const response = await fetch(`${API_BASE_URL}/items/${itemId}/claim`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        ownerId: currentUser.id,
+                        ownerName: currentUser.username,
+                        ownerStudentId: currentUser.studentId,
+                        claimProof
+                    })
+                });
+
+                const data = await response.json();
+
+                if (response.ok) {
+                    showMessage('认领成功！', 'success');
+                    currentItem = data.item;
+                    currentStep = 'success';
+                    renderSuccessPage();
+                } else {
+                    showMessage(data.message, 'error');
+                }
+            } catch (error) {
+                showMessage('认领失败，请检查服务器连接', 'error');
+            }
+        });
+    }
+
+    function renderSuccessPage() {
+        modal.innerHTML = `
+            <div class="modal-content" style="position: relative;">
+                <button class="close-btn">&times;</button>
+                <div class="claim-success">
+                    <div class="success-icon">✓</div>
+                    <h2>认领成功！</h2>
+                    <p class="success-message">您已成功认领该物品</p>
                 </div>
-                <button type="submit" class="btn btn-primary">确认认领</button>
-            </form>
-        </div>
-    `;
+                <div class="finder-info-card">
+                    <h3>捡到者信息</h3>
+                    <div class="finder-details">
+                        <p><strong>姓名：</strong>${currentItem.finderName}</p>
+                        <p><strong>学号：</strong>${currentItem.finderStudentId}</p>
+                    </div>
+                </div>
+                <div class="action-buttons-modal">
+                    <button class="btn btn-secondary close-modal-btn">关闭</button>
+                    <button class="btn btn-primary reward-now-btn" data-item-id="${currentItem.id}">
+                        打赏感谢
+                    </button>
+                </div>
+            </div>
+        `;
 
-    document.body.appendChild(modal);
+        attachModalEvents();
 
-    modal.querySelector('.close-btn').addEventListener('click', () => {
-        modal.remove();
-    });
-
-    modal.addEventListener('click', (e) => {
-        if (e.target === modal) {
+        modal.querySelector('.close-modal-btn').addEventListener('click', () => {
             modal.remove();
-        }
-    });
+            showMyItems();
+        });
 
-    modal.querySelector('#claimForm').addEventListener('submit', async (e) => {
-        e.preventDefault();
+        modal.querySelector('.reward-now-btn').addEventListener('click', () => {
+            const itemId = parseInt(modal.querySelector('.reward-now-btn').dataset.itemId);
+            modal.remove();
+            showRewardModal(itemId);
+        });
+    }
 
-        const claimProof = document.getElementById('claim-proof').value;
-
-        try {
-            const response = await fetch(`${API_BASE_URL}/items/${itemId}/claim`, {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({
-                    ownerId: currentUser.id,
-                    ownerName: currentUser.username,
-                    ownerStudentId: currentUser.studentId,
-                    claimProof
-                })
-            });
-
-            const data = await response.json();
-
-            if (response.ok) {
-                showMessage('认领成功！', 'success');
-                modal.remove();
+    function attachModalEvents() {
+        modal.querySelector('.close-btn').addEventListener('click', () => {
+            modal.remove();
+            if (currentStep === 'claim') {
                 showFoundItems();
             } else {
-                showMessage(data.message, 'error');
+                showMyItems();
             }
-        } catch (error) {
-            showMessage('认领失败，请检查服务器连接', 'error');
-        }
-    });
+        });
+
+        modal.addEventListener('click', (e) => {
+            if (e.target === modal) {
+                modal.remove();
+                if (currentStep === 'claim') {
+                    showFoundItems();
+                } else {
+                    showMyItems();
+                }
+            }
+        });
+    }
+
+    document.body.appendChild(modal);
+    renderClaimForm();
 }
 
 async function showRewardModal(itemId) {
@@ -546,19 +608,61 @@ async function showRewardModal(itemId) {
             <div class="modal-content" style="position: relative;">
                 <button class="close-btn">&times;</button>
                 <h2>打赏捡到者</h2>
-                <p><strong>捡到者：</strong>${item.finderName} (${item.finderStudentId})</p>
+                <div class="finder-info-card">
+                    <h3>捡到者信息</h3>
+                    <div class="finder-details">
+                        <p><strong>姓名：</strong>${item.finderName}</p>
+                        <p><strong>学号：</strong>${item.finderStudentId}</p>
+                    </div>
+                </div>
                 <p><strong>物品：</strong>${item.name}</p>
+                <div class="balance-info">
+                    <p>当前余额：<strong class="wallet-amount">¥${currentUser.wallet}</strong></p>
+                    ${currentUser.wallet <= 0 ? '<p class="balance-warning">余额不足，请先充值</p>' : ''}
+                </div>
                 <form id="rewardForm">
                     <div class="form-group">
-                        <label for="reward-amount">打赏金额（元）</label>
-                        <input type="number" id="reward-amount" min="1" step="1" required placeholder="请输入打赏金额">
+                        <label>选择打赏金额</label>
+                        <div class="reward-options">
+                            <button type="button" class="reward-option" data-amount="5">¥5</button>
+                            <button type="button" class="reward-option" data-amount="10">¥10</button>
+                            <button type="button" class="reward-option" data-amount="20">¥20</button>
+                            <button type="button" class="reward-option" data-amount="50">¥50</button>
+                        </div>
                     </div>
-                    <button type="submit" class="btn btn-primary">确认打赏</button>
+                    <div class="form-group">
+                        <label for="custom-reward">或自定义金额</label>
+                        <input type="number" id="custom-reward" min="1" step="1" placeholder="请输入打赏金额">
+                    </div>
+                    <button type="submit" class="btn btn-primary btn-reward-submit" ${currentUser.wallet <= 0 ? 'disabled' : ''}>
+                        确认打赏
+                    </button>
                 </form>
             </div>
         `;
 
         document.body.appendChild(modal);
+
+        let selectedAmount = 0;
+
+        modal.querySelectorAll('.reward-option').forEach(btn => {
+            btn.addEventListener('click', () => {
+                const amount = parseInt(btn.dataset.amount);
+                if (currentUser.wallet >= amount) {
+                    modal.querySelectorAll('.reward-option').forEach(b => b.classList.remove('selected'));
+                    btn.classList.add('selected');
+                    selectedAmount = amount;
+                    document.getElementById('custom-reward').value = '';
+                } else {
+                    showMessage('余额不足，请选择更小的金额或先充值', 'error');
+                }
+            });
+        });
+
+        document.getElementById('custom-reward').addEventListener('input', () => {
+            modal.querySelectorAll('.reward-option').forEach(b => b.classList.remove('selected'));
+            selectedAmount = 0;
+        });
 
         modal.querySelector('.close-btn').addEventListener('click', () => {
             modal.remove();
@@ -573,7 +677,18 @@ async function showRewardModal(itemId) {
         modal.querySelector('#rewardForm').addEventListener('submit', async (e) => {
             e.preventDefault();
 
-            const amount = parseFloat(document.getElementById('reward-amount').value);
+            const customAmount = parseFloat(document.getElementById('custom-reward').value) || 0;
+            const amount = selectedAmount > 0 ? selectedAmount : customAmount;
+
+            if (amount <= 0) {
+                showMessage('请选择或输入打赏金额', 'error');
+                return;
+            }
+
+            if (currentUser.wallet < amount) {
+                showMessage('余额不足，请先充值', 'error');
+                return;
+            }
 
             try {
                 const response = await fetch(`${API_BASE_URL}/rewards`, {
@@ -592,6 +707,9 @@ async function showRewardModal(itemId) {
                 const data = await response.json();
 
                 if (response.ok) {
+                    currentUser.wallet = data.senderWallet;
+                    localStorage.setItem('currentUser', JSON.stringify(currentUser));
+                    updateUserInfo();
                     showMessage(`打赏成功！${amount}元已发送给 ${item.finderName}`, 'success');
                     modal.remove();
                     showMyItems();
@@ -605,6 +723,100 @@ async function showRewardModal(itemId) {
     } catch (error) {
         showMessage('获取物品信息失败', 'error');
     }
+}
+
+function showRechargeModal() {
+    const modal = document.createElement('div');
+    modal.className = 'modal';
+    modal.innerHTML = `
+        <div class="modal-content" style="position: relative;">
+            <button class="close-btn">&times;</button>
+            <h2>余额充值</h2>
+            <p>当前余额：<strong class="wallet-amount">¥${currentUser.wallet}</strong></p>
+            <form id="rechargeForm">
+                <div class="form-group">
+                    <label>选择充值金额</label>
+                    <div class="recharge-options">
+                        <button type="button" class="recharge-option" data-amount="10">¥10</button>
+                        <button type="button" class="recharge-option" data-amount="20">¥20</button>
+                        <button type="button" class="recharge-option" data-amount="50">¥50</button>
+                        <button type="button" class="recharge-option" data-amount="100">¥100</button>
+                        <button type="button" class="recharge-option" data-amount="200">¥200</button>
+                    </div>
+                </div>
+                <div class="form-group">
+                    <label for="custom-amount">或自定义金额</label>
+                    <input type="number" id="custom-amount" min="1" step="1" placeholder="请输入金额">
+                </div>
+                <button type="submit" class="btn btn-primary btn-recharge-submit">确认充值</button>
+            </form>
+        </div>
+    `;
+
+    document.body.appendChild(modal);
+
+    let selectedAmount = 0;
+
+    modal.querySelectorAll('.recharge-option').forEach(btn => {
+        btn.addEventListener('click', () => {
+            modal.querySelectorAll('.recharge-option').forEach(b => b.classList.remove('selected'));
+            btn.classList.add('selected');
+            selectedAmount = parseInt(btn.dataset.amount);
+            document.getElementById('custom-amount').value = '';
+        });
+    });
+
+    document.getElementById('custom-amount').addEventListener('input', () => {
+        modal.querySelectorAll('.recharge-option').forEach(b => b.classList.remove('selected'));
+        selectedAmount = 0;
+    });
+
+    modal.querySelector('.close-btn').addEventListener('click', () => {
+        modal.remove();
+    });
+
+    modal.addEventListener('click', (e) => {
+        if (e.target === modal) {
+            modal.remove();
+        }
+    });
+
+    modal.querySelector('#rechargeForm').addEventListener('submit', async (e) => {
+        e.preventDefault();
+
+        const customAmount = parseFloat(document.getElementById('custom-amount').value) || 0;
+        const amount = selectedAmount > 0 ? selectedAmount : customAmount;
+
+        if (amount <= 0) {
+            showMessage('请选择或输入充值金额', 'error');
+            return;
+        }
+
+        try {
+            const response = await fetch(`${API_BASE_URL}/recharge`, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                    userId: currentUser.id,
+                    amount
+                })
+            });
+
+            const data = await response.json();
+
+            if (response.ok) {
+                currentUser.wallet = data.newWallet;
+                localStorage.setItem('currentUser', JSON.stringify(currentUser));
+                updateUserInfo();
+                showMessage(`充值成功！充值金额：¥${amount}`, 'success');
+                modal.remove();
+            } else {
+                showMessage(data.message, 'error');
+            }
+        } catch (error) {
+            showMessage('充值失败，请检查服务器连接', 'error');
+        }
+    });
 }
 
 function showMessage(message, type) {
