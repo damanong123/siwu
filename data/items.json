@@ -1,0 +1,51 @@
+[
+  {
+    "id": 1,
+    "name": "黑色钱包",
+    "description": "一个黑色皮质钱包，内有身份证和少量现金",
+    "type": "found",
+    "finderId": 1,
+    "finderName": "张三",
+    "finderStudentId": "2021001",
+    "status": "claimed",
+    "createdAt": "2026-04-20",
+    "location": "图书馆二楼自习室",
+    "ownerId": 4,
+    "ownerName": "a",
+    "ownerStudentId": "a",
+    "claimProof": "a",
+    "claimedAt": "2026-04-29"
+  },
+  {
+    "id": 2,
+    "name": "白色耳机",
+    "description": "AirPods Pro，白色，略有使用痕迹",
+    "type": "found",
+    "finderId": 3,
+    "finderName": "王五",
+    "finderStudentId": "2021003",
+    "status": "claimed",
+    "createdAt": "2026-04-25",
+    "location": "食堂三楼",
+    "ownerId": 4,
+    "ownerName": "a",
+    "ownerStudentId": "a",
+    "claimProof": "a",
+    "claimedAt": "2026-04-29"
+  },
+  {
+    "id": 3,
+    "name": "蓝色水杯",
+    "description": "蓝色不锈钢保温杯，上面有卡通贴纸",
+    "type": "lost",
+    "ownerId": 2,
+    "ownerName": "李四",
+    "ownerStudentId": "2021002",
+    "status": "looking",
+    "createdAt": "2026-04-28",
+    "location": "教学楼A区",
+    "finderId": null,
+    "finderName": null,
+    "finderStudentId": null
+  }
+]
